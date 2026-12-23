@@ -4,7 +4,7 @@ import { InMemoryAll } from "@structure-ai/eventsourcing"
 import { TestAuth } from "@structure-ai/bdd"
 import * as Migrations from "@structure-ai/migrations"
 import { SqliteClient } from "@effect/sql-sqlite-bun"
-import { Context, Effect, Exit, Layer, Redacted, Scope } from "effect"
+import { Context, Effect, Exit, Layer, Option, Redacted, Scope } from "effect"
 import { Docs, Health, serveTest } from "@structure-ai/http"
 import { HttpApiBuilder, HttpServer } from "@structure-ai/http"
 import { Readiness } from "@structure-ai/runtime"
@@ -40,6 +40,9 @@ const config: ApiConfig = {
   adminMail: "admin@pointesavanne.test",
   ownerEmails: "owner@pointesavanne.test",
   filesDir: "./var/test-files",
+  brevoApiKey: Option.none(),
+  brevoSenderEmail: "bonjour@ligerianlabs.fr",
+  brevoSenderName: "Villa du Cassier Jaune",
   // deno-lint-ignore no-explicit-any
   obs: { logLevel: "info", logFormat: "json", otlpUrl: { _tag: "None" } } as any,
 }

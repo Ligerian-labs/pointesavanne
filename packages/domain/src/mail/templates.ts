@@ -168,6 +168,73 @@ export const quotationSignedAdminMail = (data: QuotationSignedAdminMail): MailTe
   ],
 })
 
+export interface QuotationValidatedMail {
+  readonly firstname: string
+  readonly bookingId: string
+  readonly from?: string | undefined
+  readonly to?: string | undefined
+  readonly depositAmount?: number | undefined
+}
+
+/** Confirmation to the guest once the owner validates their signed quotation. */
+export const quotationValidatedMail = (data: QuotationValidatedMail): MailTemplate => {
+  const rows: Array<{ readonly label: string; readonly value: string; readonly emphasis?: boolean }> = [
+    { label: "Référence", value: data.bookingId },
+    ...(data.from !== undefined && data.to !== undefined
+      ? [{ label: "Séjour confirmé", value: `du ${dates.format(dates.parse(data.from))} au ${dates.format(dates.parse(data.to))}` }]
+      : []),
+    ...(data.depositAmount !== undefined
+      ? [{ label: "Acompte à régler", value: formatEuros(data.depositAmount), emphasis: true }]
+      : []),
+  ]
+  return {
+    subject: subjectOf("Votre réservation est confirmée"),
+    preheader: "Bonne nouvelle : votre devis a été validé.",
+    kicker: "Réservation confirmée",
+    title: "Votre réservation est confirmée",
+    blocks: [
+      greeting(data.firstname),
+      {
+        _tag: "Paragraph",
+        text: `Bonne nouvelle : votre devis (réservation ${data.bookingId}) a été validé.`,
+      },
+      { _tag: "Summary", title: "Votre réservation", rows },
+      {
+        _tag: "Paragraph",
+        text: "Le contrat et les modalités de paiement de l'acompte vous sont adressés ; votre séjour est réservé aux dates convenues.",
+      },
+    ],
+  }
+}
+
+export interface QuotationRejectedMail {
+  readonly firstname: string
+  readonly bookingId: string
+  readonly reason: string
+}
+
+/** Notification to the guest when the owner cannot validate their quotation. */
+export const quotationRejectedMail = (data: QuotationRejectedMail): MailTemplate => ({
+  subject: subjectOf("Votre demande de devis"),
+  preheader: "Votre devis n'a malheureusement pas pu être validé.",
+  kicker: "Votre devis",
+  title: "Votre devis n'a pas pu être validé",
+  blocks: [
+    greeting(data.firstname),
+    {
+      _tag: "Paragraph",
+      text: `Votre devis (réservation ${data.bookingId}) n'a malheureusement pas pu être validé.`,
+    },
+    ...(data.reason.trim().length > 0
+      ? [{ _tag: "Quote" as const, label: "Motif", text: data.reason }]
+      : []),
+    {
+      _tag: "Paragraph",
+      text: "Nous restons à votre disposition pour étudier d'autres dates ou modalités.",
+    },
+  ],
+})
+
 // ---------------------------------------------------------------------------
 // Authentication — one-time links issued by @structure-ai/auth.
 // ---------------------------------------------------------------------------

@@ -11,9 +11,11 @@ import { Mailer } from "./infra.ts"
 import { renderMail } from "./mail/layout.ts"
 import {
   quotationReadyMail,
+  quotationRejectedMail,
   quotationRequestAdminMail,
   quotationRequestCustomerMail,
   quotationSignedAdminMail,
+  quotationValidatedMail,
 } from "./mail/templates.ts"
 import { GenerateQuotation } from "./messages/index.ts"
 import { CommandBus } from "@structure-ai/cqrs"
@@ -274,24 +276,18 @@ export const notifications: Projection.Projection<AppEvent, never, Mailer | Inbo
           const { state } = yield* bookingOf(event.bookingId)
           const profile = yield* profileOf(state.customerId ?? "").pipe(Effect.orDie)
           const mailer = yield* Mailer
-          yield* mailer.send({
-            to: profile.email ?? "",
-            subject: "Votre réservation est confirmée — Villa Pointe Savanne",
-            body: mailBody([
-              `Bonjour ${profile.firstname ?? ""},`,
-              "",
-              `Bonne nouvelle : votre devis (réservation ${event.bookingId}) a été validé.`,
-              ...(state.from !== undefined && state.to !== undefined
-                ? [`Séjour confirmé du ${dates.format(dates.parse(state.from))} au ${dates.format(dates.parse(state.to))}.`]
-                : []),
-              ...(state.pricing !== undefined
-                ? [`Acompte à régler : ${formatEuros(state.pricing.depositAmount)}`]
-                : []),
-              "",
-              "Le contrat et les modalités de paiement de l'acompte vous sont adressés ;",
-              "votre séjour est réservé aux dates convenues.",
-            ]),
-          })
+          yield* mailer.send(
+            renderMail(
+              profile.email ?? "",
+              quotationValidatedMail({
+                firstname: profile.firstname ?? "",
+                bookingId: event.bookingId,
+                from: state.from,
+                to: state.to,
+                depositAmount: state.pricing?.depositAmount,
+              }),
+            ),
+          )
         }),
       ).pipe(Effect.asVoid)
     },
@@ -302,18 +298,16 @@ export const notifications: Projection.Projection<AppEvent, never, Mailer | Inbo
           const { state } = yield* bookingOf(event.bookingId)
           const profile = yield* profileOf(state.customerId ?? "").pipe(Effect.orDie)
           const mailer = yield* Mailer
-          yield* mailer.send({
-            to: profile.email ?? "",
-            subject: "Votre demande de devis — Villa Pointe Savanne",
-            body: mailBody([
-              `Bonjour ${profile.firstname ?? ""},`,
-              "",
-              `Votre devis (réservation ${event.bookingId}) n'a malheureusement pas pu être validé.`,
-              ...(event.reason !== "" ? ["", `Motif : ${event.reason}`] : []),
-              "",
-              "Nous restons à votre disposition pour étudier d'autres dates ou modalités.",
-            ]),
-          })
+          yield* mailer.send(
+            renderMail(
+              profile.email ?? "",
+              quotationRejectedMail({
+                firstname: profile.firstname ?? "",
+                bookingId: event.bookingId,
+                reason: event.reason,
+              }),
+            ),
+          )
         }),
       ).pipe(Effect.asVoid)
     },

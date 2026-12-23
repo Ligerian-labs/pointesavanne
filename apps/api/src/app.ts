@@ -20,6 +20,7 @@ import {
   handlers,
 } from "@pointesavanne/domain"
 import { AppAuthPg } from "./auth.ts"
+import { BrevoMailer } from "./brevo.ts"
 import { ApiWithMiddleware } from "./http.ts"
 import { bookkeepingTable, prodMigrations } from "./migrations.ts"
 import { ApiConfigLive, ApiConfigTag } from "./settings.ts"
@@ -58,12 +59,24 @@ const MigrationsLive = Migrations.layer(prodMigrations).pipe(Layer.provide(bookk
 
 const EventSourcingLive = storesLayer({ tablePrefix: "es_" })
 
+const MailerLive: Layer.Layer<Mailer, never, ApiConfigTag> = Layer.unwrapEffect(
+  Effect.map(ApiConfigTag, (config) =>
+    config.brevoApiKey._tag === "Some"
+      ? BrevoMailer({
+          apiKey: config.brevoApiKey.value,
+          senderEmail: config.brevoSenderEmail,
+          senderName: config.brevoSenderName,
+        })
+      : ConsoleMailer,
+  ),
+)
+
 const PortsLive = Layer.mergeAll(
   // The rate card is owner-managed data: the catalog reads the RateCard
   // aggregate (seeding it once from the legacy card), so it needs the event
   // store provided further down the stack.
   RateCardVillaCatalog as Layer.Layer<VillaCatalog>,
-  ConsoleMailer as Layer.Layer<Mailer>,
+  MailerLive,
   HtmlQuotationPdf as Layer.Layer<QuotationPdf>,
   Layer.unwrapEffect(
     Effect.map(ApiConfigTag, (config) => LocalFileStore(config.filesDir) as Layer.Layer<FileStore>),
@@ -80,7 +93,8 @@ const BusesLive = Layer.mergeAll(CommandBus.layer, QueryBus.layer).pipe(
 const DomainConfigLive = Layer.effect(DomainConfigTag, Effect.map(ApiConfigTag, domainConfigOf))
 
 const HttpLive = Layer.unwrapEffect(
-  Effect.map(ApiConfigTag, (config) => serve({ port: config.http.port, gracePeriod: 5_000 })))
+  Effect.map(ApiConfigTag, (config) => serve({ host: "0.0.0.0", port: config.http.port, gracePeriod: 5_000 })),
+)
 
 /**
  * Everything the API process needs, minus Shutdown/Readiness (owned by
