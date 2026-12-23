@@ -1,0 +1,13 @@
+.git
+.jj
+.turbo
+.env
+.env.local
+node_modules
+apps/*/node_modules
+packages/*/node_modules
+apps/client/dist
+apps/client/.angular
+apps/api/var
+reports
+workspace

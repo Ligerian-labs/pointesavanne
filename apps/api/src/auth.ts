@@ -34,7 +34,13 @@ const buildAppAuth = (config: ApiConfig): Effect.Effect<AppAuth, never, Mailer> 
       rateLimiter: allowAllRateLimiter,
     })
 
-    const http = makeAuthHandler(auth, { resolveTenant: () => Effect.succeed(TENANT_ID) })
+    const http = makeAuthHandler(auth, {
+      resolveTenant: () => Effect.succeed(TENANT_ID),
+      // Behind TLS-terminating proxies (Traefik), browsers send an https Origin
+      // while the upstream request URL is http — allow the configured public origin.
+      allowOrigin: (_tenantId, origin, request) =>
+        Effect.succeed(origin === config.baseUrl.origin || origin === new URL(request.url).origin),
+    })
     return { auth, handler: http.handler, tenantConfig }
   })
 

@@ -25,6 +25,19 @@ export const apiSettings = Settings.struct({
     default: "./var/files",
     description: "base directory for generated quotations and uploaded documents",
   }),
+  brevoApiKey: Settings.optional(
+    Settings.secret("BREVO_API_KEY", {
+      description: "Brevo transactional API key; falls back to ConsoleMailer when unset",
+    }),
+  ),
+  brevoSenderEmail: Settings.string("BREVO_SENDER_EMAIL", {
+    default: "bonjour@ligerianlabs.fr",
+    description: "verified Brevo sender address",
+  }),
+  brevoSenderName: Settings.string("BREVO_SENDER_NAME", {
+    default: "Villa du Cassier Jaune",
+    description: "display name shown on outgoing emails",
+  }),
   obs: observabilitySettings,
 })
 

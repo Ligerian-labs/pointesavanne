@@ -5,9 +5,11 @@ import {
   authMail,
   formatEuros,
   quotationReadyMail,
+  quotationRejectedMail,
   quotationRequestAdminMail,
   quotationRequestCustomerMail,
   quotationSignedAdminMail,
+  quotationValidatedMail,
   renderMail,
   TENANT_ID,
   type QuotationDetails,
@@ -172,6 +174,43 @@ describe("the booking templates", () => {
     expect(mail.subject).toContain("booking-42")
     expect(mail.body).toContain("devis-signe.pdf")
     expect(mail.html).toContain("devis-signe.pdf")
+  })
+
+  test("the validated quotation confirms the stay and deposit to the customer", () => {
+    const mail = renderMail(
+      "marie@example.com",
+      quotationValidatedMail({
+        firstname: "Marie",
+        bookingId: "booking-42",
+        from: "2026-02-14",
+        to: "2026-02-21",
+        depositAmount: 1500,
+      }),
+    )
+
+    expect(mail.subject).toContain("confirmée")
+    expect(mail.body).toContain("Bonjour Marie")
+    expect(mail.body).toContain("validé")
+    expect(mail.body).toContain("14/02/2026")
+    expect(mail.body).toContain("21/02/2026")
+    expect(mail.body).toContain(formatEuros(1500))
+    expect(mail.html).toContain("booking-42")
+  })
+
+  test("the rejected quotation quotes the owner's reason when provided", () => {
+    const mail = renderMail(
+      "marie@example.com",
+      quotationRejectedMail({
+        firstname: "Marie",
+        bookingId: "booking-42",
+        reason: "Dates déjà retenues par un autre séjour",
+      }),
+    )
+
+    expect(mail.subject).toContain("demande de devis")
+    expect(mail.body).toContain("booking-42")
+    expect(mail.body).toContain("Dates déjà retenues par un autre séjour")
+    expect(mail.html).toContain("Dates déjà retenues par un autre séjour")
   })
 })
 
